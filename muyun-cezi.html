@@ -1,0 +1,1589 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>墨韵测字 · 河洛拆字占卜</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Hanzi Writer: 真实笔顺毛笔动画 -->
+  <script src="https://cdn.jsdelivr.net/npm/hanzi-writer@3.5/dist/hanzi-writer.min.js"></script>
+
+  <!-- html2canvas: 竖版宣纸签文卡高清导出 -->
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+
+  <!-- Google Fonts: Noto Serif SC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            paper: '#F8F5EE',
+            paperCard: '#FCFBF7',
+            paperDark: '#EFEAE0',
+            ink: '#1E3A5F',
+            inkLight: '#52677F',
+            amberGold: '#B8860B',
+            cinnabar: '#B22222',
+            cinnabarDark: '#8B1A1A',
+          },
+          fontFamily: {
+            serif: ['"Noto Serif SC"', '"Songti SC"', '"STSong"', 'serif'],
+            sans: ['"PingFang SC"', '"Microsoft YaHei"', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* 浅色宣纸微纹理 */
+    body {
+      background-color: #F8F5EE;
+      background-image:
+        radial-gradient(rgba(30, 58, 95, 0.03) 1px, transparent 0),
+        radial-gradient(rgba(184, 134, 11, 0.035) 1px, transparent 0);
+      background-size: 28px 28px;
+      background-position: 0 0, 14px 14px;
+      color: #1E3A5F;
+      font-family: "Noto Serif SC", "Songti SC", "STSong", serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* 米字格宣纸方框 */
+    .mizige {
+      position: relative;
+      background-color: #FCFBF7;
+      border: 1.5px solid rgba(184, 134, 11, 0.55);
+      box-shadow:
+        inset 0 0 0 4px #FCFBF7,
+        inset 0 0 0 5px rgba(184, 134, 11, 0.2),
+        0 10px 28px -12px rgba(30, 58, 95, 0.09);
+    }
+
+    /* 朱砂落印按钮 */
+    .seal-btn {
+      position: relative;
+      background-color: #B22222;
+      color: #F8F5EE;
+      border: 2px solid #8B1A1A;
+      box-shadow:
+        inset 0 0 0 2px rgba(248, 245, 238, 0.35),
+        0 6px 18px -4px rgba(178, 34, 34, 0.42);
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease, opacity 0.2s ease;
+    }
+
+    .seal-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow:
+        inset 0 0 0 2px rgba(248, 245, 238, 0.5),
+        0 10px 22px -4px rgba(178, 34, 34, 0.5);
+    }
+
+    .seal-btn:active:not(:disabled) {
+      transform: scale(0.94);
+    }
+
+    @keyframes stampPress {
+      0% { transform: scale(1.2) rotate(-5deg); opacity: 0.75; }
+      45% { transform: scale(0.91) rotate(0deg); opacity: 1; }
+      75% { transform: scale(1.03) rotate(0deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+    .animate-stamp {
+      animation: stampPress 0.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* 四幕推演卡片渐显 */
+    .stage-card {
+      opacity: 0.16;
+      transform: translateY(10px);
+      transition: opacity 0.5s ease, transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.4s ease, box-shadow 0.4s ease;
+    }
+    .stage-card.stage-active {
+      opacity: 1;
+      transform: translateY(0);
+      border-color: rgba(184, 134, 11, 0.55);
+      box-shadow: 0 8px 24px -10px rgba(30, 58, 95, 0.08);
+    }
+
+    /* 剖字分离动画 */
+    @keyframes splitLeft {
+      0% { transform: translateX(14px); opacity: 0; }
+      100% { transform: translateX(0); opacity: 1; }
+    }
+    @keyframes splitRight {
+      0% { transform: translateX(-14px); opacity: 0; }
+      100% { transform: translateX(0); opacity: 1; }
+    }
+    .anim-split-left { animation: splitLeft 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .anim-split-right { animation: splitRight 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+    /* 阴阳爻浮现与翻转 */
+    @keyframes yaoReveal {
+      from { opacity: 0; transform: translateY(6px) scaleX(0.88); }
+      to { opacity: 1; transform: translateY(0) scaleX(1); }
+    }
+    .yao-line {
+      opacity: 0;
+      animation: yaoReveal 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes mutualPulse {
+      0%, 100% { filter: drop-shadow(0 0 0 rgba(184, 134, 11, 0)); }
+      50% { filter: drop-shadow(0 0 5px rgba(184, 134, 11, 0.85)); }
+    }
+    .mutual-glow {
+      animation: mutualPulse 1.4s ease-in-out 2;
+    }
+
+    @keyframes yaoFlip {
+      0% { transform: scaleY(1); }
+      45% { transform: scaleY(0.08); opacity: 0.4; }
+      100% { transform: scaleY(1); opacity: 1; }
+    }
+    .yao-flip {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: yaoFlip 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.35s both;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-up {
+      animation: fadeUp 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .writing-vertical {
+      writing-mode: vertical-rl;
+      text-orientation: upright;
+    }
+
+    @keyframes inkPulse {
+      0%, 100% { transform: scale(0.88); opacity: 0.4; }
+      50% { transform: scale(1.12); opacity: 1; }
+    }
+    .ink-dot {
+      animation: inkPulse 1.3s ease-in-out infinite;
+    }
+
+    /* 竖版宣纸签文卡 */
+    .fortune-card {
+      background-color: #FCFBF7;
+      background-image: radial-gradient(rgba(184, 134, 11, 0.075) 1px, transparent 0);
+      background-size: 18px 18px;
+      border: 1.5px solid rgba(184, 134, 11, 0.5);
+      box-shadow:
+        inset 0 0 0 6px #FCFBF7,
+        inset 0 0 0 7px rgba(184, 134, 11, 0.25),
+        0 14px 36px -14px rgba(30, 58, 95, 0.14);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-amberGold/20 selection:text-ink">
+
+  <!-- Toast 轻提示 -->
+  <div id="toast" class="fixed top-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 transform -translate-y-2">
+    <div class="bg-ink text-paper px-5 py-2.5 rounded-full text-sm tracking-wider shadow-lg border border-amberGold/40 flex items-center gap-2 font-sans">
+      <span class="w-2 h-2 rounded-full bg-amberGold"></span>
+      <span id="toast-msg">提示</span>
+    </div>
+  </div>
+
+  <!-- 主容器 -->
+  <main class="w-full max-w-4xl mx-auto px-4 sm:px-8 pt-9 pb-16 flex-grow">
+
+    <!-- 顶部标题 -->
+    <header class="text-center mb-9">
+      <div class="inline-flex items-center gap-2.5 mb-2.5">
+        <span class="h-px w-8 bg-amberGold/55"></span>
+        <span class="text-xs tracking-[0.28em] text-amberGold font-semibold font-sans">河洛拆字 · 梅花易数</span>
+        <span class="h-px w-8 bg-amberGold/55"></span>
+      </div>
+      <h1 class="text-3xl sm:text-4xl font-bold tracking-[0.22em] text-ink">墨韵测字</h1>
+      <p class="mt-2 text-sm text-inkLight tracking-widest">一字剖象定先天，三卦化生观机微</p>
+    </header>
+
+    <!-- 第一部分：净心落念与米字格落笔 -->
+    <section id="ritual-panel" class="bg-paperCard/90 backdrop-blur-sm rounded-2xl border border-amberGold/30 p-5 sm:p-8 shadow-[0_8px_30px_rgba(30,58,95,0.04)]">
+      <!-- 问事与风格 -->
+      <div class="space-y-4 mb-7">
+        <div>
+          <label for="question-input" class="block text-xs tracking-[0.2em] text-inkLight mb-2 font-sans">一、净心落念</label>
+          <input
+            id="question-input"
+            type="text"
+            maxlength="40"
+            placeholder="默念所问之事，可留空测当下运势"
+            class="w-full bg-paper/80 border border-amberGold/30 focus:border-amberGold focus:ring-2 focus:ring-amberGold/15 rounded-xl px-4 py-2.5 text-sm sm:text-base text-ink placeholder:text-inkLight/50 outline-none transition"
+          />
+        </div>
+
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <span class="text-xs tracking-[0.2em] text-inkLight font-sans">解卦风格</span>
+          <div class="inline-flex bg-paperDark/85 p-1 rounded-xl border border-amberGold/20 w-full sm:w-auto font-sans" role="radiogroup">
+            <button type="button" data-persona="清雅宗师" class="persona-btn flex-1 sm:flex-none px-4 py-1.5 rounded-lg text-xs sm:text-sm tracking-wider transition-all bg-ink text-paper font-semibold shadow-sm">
+              清雅宗师
+            </button>
+            <button type="button" data-persona="职场嘴替" class="persona-btn flex-1 sm:flex-none px-4 py-1.5 rounded-lg text-xs sm:text-sm tracking-wider transition-all text-inkLight hover:text-ink">
+              职场嘴替
+            </button>
+            <button type="button" data-persona="极简白话" class="persona-btn flex-1 sm:flex-none px-4 py-1.5 rounded-lg text-xs sm:text-sm tracking-wider transition-all text-inkLight hover:text-ink">
+              极简白话
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="h-px bg-gradient-to-r from-transparent via-amberGold/30 to-transparent my-6"></div>
+
+      <!-- 米字格 + 输入 + 朱砂落印 -->
+      <div>
+        <div class="flex items-center justify-between mb-4">
+          <span class="text-xs tracking-[0.2em] text-inkLight font-sans">二、提笔落墨</span>
+          <button id="replay-write-btn" type="button" class="hidden text-xs text-amberGold hover:text-ink transition flex items-center gap-1 tracking-wider px-2.5 py-1 rounded-lg hover:bg-amberGold/10 font-sans">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+            重书运笔
+          </button>
+        </div>
+
+        <div class="flex flex-col items-center">
+          <div class="relative flex items-center justify-center gap-5 sm:gap-9">
+            <!-- 米字格画布 -->
+            <div class="mizige w-44 h-44 sm:w-52 sm:h-52 rounded-xl flex items-center justify-center overflow-hidden">
+              <svg class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 200 200" preserveAspectRatio="none">
+                <line x1="100" y1="0" x2="100" y2="200" stroke="#B8860B" stroke-opacity="0.28" stroke-width="1" stroke-dasharray="5,5" />
+                <line x1="0" y1="100" x2="200" y2="100" stroke="#B8860B" stroke-opacity="0.28" stroke-width="1" stroke-dasharray="5,5" />
+                <line x1="0" y1="0" x2="200" y2="200" stroke="#B8860B" stroke-opacity="0.2" stroke-width="1" stroke-dasharray="5,5" />
+                <line x1="200" y1="0" x2="0" y2="200" stroke="#B8860B" stroke-opacity="0.2" stroke-width="1" stroke-dasharray="5,5" />
+              </svg>
+
+              <div id="mizige-placeholder" class="text-center pointer-events-none select-none px-4">
+                <p class="text-3xl text-ink/15 font-bold mb-1">字</p>
+                <p class="text-[11px] text-inkLight/55 tracking-widest font-sans">择一字落笔</p>
+              </div>
+
+              <div id="hanzi-target" class="relative z-10 flex items-center justify-center"></div>
+              <div id="hanzi-fallback" class="hidden relative z-10 text-ink font-bold text-[112px] leading-none select-none"></div>
+            </div>
+
+            <!-- 桌面端朱砂章 -->
+            <div class="hidden sm:flex flex-col items-center">
+              <button
+                id="seal-btn-desktop"
+                type="button"
+                disabled
+                class="seal-btn w-16 h-24 rounded-lg flex flex-col items-center justify-center disabled:opacity-30 disabled:cursor-not-allowed disabled:shadow-none"
+                title="点击落印起卦"
+              >
+                <span class="writing-vertical text-sm font-bold tracking-[0.28em]">落印起卦</span>
+              </button>
+              <span id="seal-hint-desktop" class="mt-2 text-[11px] text-inkLight/60 tracking-widest font-sans">待落笔</span>
+            </div>
+          </div>
+
+          <!-- 汉字输入框与快速试测 -->
+          <div class="mt-5 w-full max-w-sm flex flex-col items-center">
+            <div class="relative w-full max-w-xs">
+              <input
+                id="char-input"
+                type="text"
+                autocomplete="off"
+                placeholder="输入任意一个汉字"
+                class="w-full text-center bg-paper/90 border border-amberGold/40 focus:border-ink focus:ring-2 focus:ring-ink/10 rounded-xl py-2.5 px-4 text-lg tracking-widest text-ink placeholder:text-sm placeholder:text-inkLight/45 outline-none transition"
+              />
+              <span id="stroke-badge" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-amberGold bg-amberGold/10 px-2 py-0.5 rounded-md font-semibold font-sans"></span>
+            </div>
+
+            <div class="mt-3.5 flex items-center justify-center flex-wrap gap-2">
+              <span class="text-[11px] text-inkLight/65 mr-0.5 font-sans">试测：</span>
+              <button type="button" class="chip-btn w-8 h-8 rounded-lg bg-paperDark/75 hover:bg-ink hover:text-paper text-ink text-sm transition border border-amberGold/20">顺</button>
+              <button type="button" class="chip-btn w-8 h-8 rounded-lg bg-paperDark/75 hover:bg-ink hover:text-paper text-ink text-sm transition border border-amberGold/20">破</button>
+              <button type="button" class="chip-btn w-8 h-8 rounded-lg bg-paperDark/75 hover:bg-ink hover:text-paper text-ink text-sm transition border border-amberGold/20">合</button>
+              <button type="button" class="chip-btn w-8 h-8 rounded-lg bg-paperDark/75 hover:bg-ink hover:text-paper text-ink text-sm transition border border-amberGold/20">问</button>
+              <button type="button" class="chip-btn w-8 h-8 rounded-lg bg-paperDark/75 hover:bg-ink hover:text-paper text-ink text-sm transition border border-amberGold/20">忙</button>
+              <button type="button" class="chip-btn w-8 h-8 rounded-lg bg-paperDark/75 hover:bg-ink hover:text-paper text-ink text-sm transition border border-amberGold/20">定</button>
+              <button type="button" class="chip-btn w-8 h-8 rounded-lg bg-paperDark/75 hover:bg-ink hover:text-paper text-ink text-sm transition border border-amberGold/20">水</button>
+              <button type="button" class="chip-btn w-8 h-8 rounded-lg bg-paperDark/75 hover:bg-ink hover:text-paper text-ink text-sm transition border border-amberGold/20">中</button>
+            </div>
+
+            <!-- 移动端朱砂章 -->
+            <div class="sm:hidden mt-5 w-full flex justify-center">
+              <button
+                id="seal-btn-mobile"
+                type="button"
+                disabled
+                class="seal-btn px-8 py-3 rounded-xl text-base font-bold tracking-[0.28em] disabled:opacity-30 disabled:cursor-not-allowed disabled:shadow-none"
+              >
+                落印起卦
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 第二部分：四幕河洛推演卷轴 + DeepSeek 判词 + 竖版签文卡 -->
+    <section id="result-section" class="hidden mt-8 space-y-6">
+
+      <!-- 河洛推演卷轴 -->
+      <div class="bg-paperCard/95 rounded-2xl border border-amberGold/35 shadow-[0_10px_32px_rgba(30,58,95,0.05)] overflow-hidden animate-fade-up">
+        <div class="flex flex-wrap items-center justify-between gap-3 px-5 sm:px-7 py-4 bg-paperDark/55 border-b border-amberGold/20">
+          <button id="toggle-scroll-btn" type="button" class="flex items-center gap-2.5 text-left group">
+            <span class="w-1.5 h-5 bg-cinnabar rounded-full"></span>
+            <h2 class="text-base sm:text-lg font-bold tracking-[0.15em] text-ink">河洛推演卷轴 · 四幕排盘</h2>
+            <svg id="scroll-chevron" class="w-4 h-4 text-inkLight transition-transform duration-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
+          </button>
+
+          <div class="flex items-center gap-2.5 font-sans">
+            <span id="deduction-status" class="text-xs text-amberGold tracking-wider">推演完成</span>
+            <button id="replay-deduction-btn" type="button" class="text-xs px-3 py-1.5 rounded-lg bg-paper border border-amberGold/35 text-ink hover:bg-ink hover:text-paper transition flex items-center gap-1.5 tracking-wider">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+              重播推演
+            </button>
+          </div>
+        </div>
+
+        <div id="scroll-body" class="p-5 sm:p-7 space-y-5">
+          <!-- 第一幕 & 第二幕 -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <!-- 第一幕：剖字计数 -->
+            <div id="stage-1" class="stage-card rounded-xl bg-paper/75 border border-amberGold/25 p-5 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between mb-3.5">
+                  <span class="text-xs font-bold tracking-[0.2em] text-amberGold font-sans">第一幕 · 剖字计数</span>
+                  <span id="s1-type-badge" class="text-[11px] px-2 py-0.5 rounded bg-ink/5 text-inkLight font-sans"></span>
+                </div>
+                <div id="s1-split-visual" class="flex items-center justify-center gap-3 py-4 min-h-[116px]"></div>
+              </div>
+              <div class="mt-3 pt-3 border-t border-amberGold/15 flex items-center justify-between text-xs text-inkLight font-sans">
+                <span>起卦时辰</span>
+                <span id="s1-shichen" class="font-semibold text-ink tracking-wider"></span>
+              </div>
+            </div>
+
+            <!-- 第二幕：先天取卦 -->
+            <div id="stage-2" class="stage-card rounded-xl bg-paper/75 border border-amberGold/25 p-5 flex flex-col justify-between">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-bold tracking-[0.2em] text-amberGold font-sans">第二幕 · 先天取卦</span>
+                <span class="text-[11px] text-inkLight/75 font-sans">除八取象 · 除六定爻</span>
+              </div>
+              <div class="flex flex-col sm:flex-row items-center gap-4 my-auto py-1">
+                <div id="s2-bagua-compass" class="w-36 h-36 shrink-0 flex items-center justify-center"></div>
+                <div id="s2-formulas" class="flex-1 w-full space-y-2 text-xs font-sans"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 第三幕：三卦化生 -->
+          <div id="stage-3" class="stage-card rounded-xl bg-paper/75 border border-amberGold/25 p-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <span class="text-xs font-bold tracking-[0.2em] text-amberGold font-sans">第三幕 · 三卦化生</span>
+              <span class="text-[11px] text-inkLight font-sans">本卦抽二三四五爻成互 · 动爻翻转生变</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-5 items-start">
+              <div class="flex flex-col items-center bg-paperCard rounded-xl p-4 border border-amberGold/20">
+                <span class="text-[11px] tracking-widest text-inkLight mb-2 font-sans">本卦 · 现状</span>
+                <div id="s3-orig-svg" class="w-32 h-28 flex items-center justify-center"></div>
+                <div id="s3-orig-name" class="mt-2 text-base font-bold text-ink tracking-widest"></div>
+                <div id="s3-orig-sub" class="text-[11px] text-inkLight mt-0.5 font-sans"></div>
+                <div id="s3-orig-brief" class="text-[11px] text-inkLight/80 mt-1.5 text-center leading-relaxed"></div>
+              </div>
+
+              <div class="flex flex-col items-center bg-paperCard rounded-xl p-4 border border-amberGold/30">
+                <span class="text-[11px] tracking-widest text-amberGold font-semibold mb-2 font-sans">互卦 · 过程（2-5爻抽出）</span>
+                <div id="s3-mutual-svg" class="w-32 h-28 flex items-center justify-center"></div>
+                <div id="s3-mutual-name" class="mt-2 text-base font-bold text-ink tracking-widest"></div>
+                <div id="s3-mutual-sub" class="text-[11px] text-inkLight mt-0.5 font-sans"></div>
+                <div id="s3-mutual-brief" class="text-[11px] text-inkLight/80 mt-1.5 text-center leading-relaxed"></div>
+              </div>
+
+              <div class="flex flex-col items-center bg-paperCard rounded-xl p-4 border border-cinnabar/25">
+                <span class="text-[11px] tracking-widest text-cinnabar font-semibold mb-2 font-sans">变卦 · 结局（动爻翻转）</span>
+                <div id="s3-changed-svg" class="w-32 h-28 flex items-center justify-center"></div>
+                <div id="s3-changed-name" class="mt-2 text-base font-bold text-ink tracking-widest"></div>
+                <div id="s3-changed-sub" class="text-[11px] text-inkLight mt-0.5 font-sans"></div>
+                <div id="s3-changed-brief" class="text-[11px] text-inkLight/80 mt-1.5 text-center leading-relaxed"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 第四幕：体用生克 -->
+          <div id="stage-4" class="stage-card rounded-xl bg-paper/75 border border-amberGold/25 p-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <span class="text-xs font-bold tracking-[0.2em] text-amberGold font-sans">第四幕 · 体用生克</span>
+              <span id="s4-tiyong-rule" class="text-[11px] text-inkLight font-sans"></span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div id="s4-orig-diagram" class="bg-paperCard rounded-xl p-4 border border-amberGold/20"></div>
+              <div id="s4-changed-diagram" class="bg-paperCard rounded-xl p-4 border border-amberGold/20"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- DeepSeek 推理加载态 -->
+      <div id="ai-loading" class="bg-paperCard/90 rounded-2xl border border-amberGold/25 p-9 text-center animate-fade-up">
+        <div class="flex items-center justify-center gap-2.5 mb-3">
+          <span class="ink-dot w-2.5 h-2.5 rounded-full bg-ink"></span>
+          <span class="ink-dot w-2.5 h-2.5 rounded-full bg-amberGold" style="animation-delay: 0.22s"></span>
+          <span class="ink-dot w-2.5 h-2.5 rounded-full bg-cinnabar" style="animation-delay: 0.44s"></span>
+        </div>
+        <p class="text-sm text-ink tracking-[0.22em]">案头研墨，DeepSeek 正在推演判词…</p>
+        <p class="text-xs text-inkLight/75 mt-1.5 tracking-wider font-sans">正在参合字形意象、三卦演进与体用五行生克</p>
+      </div>
+
+      <!-- AI 判词结果区 -->
+      <div id="ai-result" class="hidden space-y-6 animate-fade-up">
+
+        <!-- 本地预览降级提示条（仅在 /api/interpret 不可用时显示） -->
+        <div id="fallback-banner" class="hidden rounded-xl bg-amberGold/10 border border-amberGold/35 px-4 py-3 flex items-start gap-2.5 text-xs text-amberGold font-sans leading-relaxed">
+          <svg class="w-4 h-4 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+          <span>当前为本地预览模式，部署至 Cloudflare Pages 并配置 DeepSeek Key 后将启用 AI 深度解字。</span>
+        </div>
+
+        <!-- 案头判词卡片 -->
+        <div class="bg-paperCard/95 rounded-2xl border border-amberGold/30 p-6 sm:p-8 shadow-[0_8px_30px_rgba(30,58,95,0.05)] space-y-5">
+          <div class="flex items-center justify-between pb-3 border-b border-amberGold/20">
+            <div class="flex items-center gap-2.5">
+              <span class="w-1.5 h-5 bg-amberGold rounded-full"></span>
+              <h3 class="text-base sm:text-lg font-bold tracking-[0.15em] text-ink">案头判词</h3>
+            </div>
+            <span id="result-persona-tag" class="text-xs px-2.5 py-1 rounded-full bg-paperDark text-inkLight tracking-wider font-sans"></span>
+          </div>
+
+          <!-- DeepSeek-R1 思维链折叠区（仅当后端返回 reasoning 字段时显示） -->
+          <div id="reasoning-wrapper" class="hidden rounded-xl bg-paper/90 border border-amberGold/25 overflow-hidden">
+            <button id="toggle-reasoning-btn" type="button" class="w-full px-4 py-2.5 flex items-center justify-between text-xs text-inkLight hover:text-ink transition font-sans">
+              <span class="flex items-center gap-1.5">
+                <span class="w-1.5 h-1.5 rounded-full bg-amberGold"></span>
+                查看推演思路（DeepSeek 深度推理）
+              </span>
+              <svg id="reasoning-chevron" class="w-3.5 h-3.5 transition-transform duration-200 -rotate-90" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
+            </button>
+            <div id="reasoning-content" class="hidden px-4 pb-3.5 pt-1 text-xs text-inkLight/90 leading-relaxed font-sans whitespace-pre-wrap border-t border-amberGold/15"></div>
+          </div>
+
+          <div>
+            <h4 class="text-xs font-semibold tracking-[0.2em] text-amberGold mb-1.5 font-sans">一 · 拆字观象</h4>
+            <p id="res-chaizi" class="text-sm sm:text-base text-ink leading-relaxed tracking-wide"></p>
+          </div>
+
+          <div>
+            <h4 class="text-xs font-semibold tracking-[0.2em] text-amberGold mb-1.5 font-sans">二 · 卦理印证</h4>
+            <p id="res-guali" class="text-sm sm:text-base text-ink leading-relaxed tracking-wide"></p>
+          </div>
+
+          <div>
+            <h4 class="text-xs font-semibold tracking-[0.2em] text-amberGold mb-2 font-sans">三 · 四字判词</h4>
+            <div class="inline-flex items-center gap-3 px-4 py-2 rounded-xl bg-paper border border-amberGold/30">
+              <span id="res-panci" class="text-xl font-bold tracking-[0.3em] text-ink"></span>
+              <span class="w-5 h-5 rounded-sm bg-cinnabar text-paper text-[10px] font-bold flex items-center justify-center">印</span>
+            </div>
+          </div>
+
+          <div>
+            <h4 class="text-xs font-semibold tracking-[0.2em] text-amberGold mb-2 font-sans">四 · 当下宜忌</h4>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="rounded-xl bg-ink/[0.03] border border-ink/15 px-4 py-3 flex items-start gap-3">
+                <span class="shrink-0 w-6 h-6 rounded-md bg-ink text-paper text-xs font-bold flex items-center justify-center mt-0.5">宜</span>
+                <p id="res-yi" class="text-sm text-ink leading-relaxed"></p>
+              </div>
+              <div class="rounded-xl bg-cinnabar/[0.04] border border-cinnabar/20 px-4 py-3 flex items-start gap-3">
+                <span class="shrink-0 w-6 h-6 rounded-md bg-cinnabar text-paper text-xs font-bold flex items-center justify-center mt-0.5">忌</span>
+                <p id="res-ji" class="text-sm text-ink leading-relaxed"></p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 竖版宣纸签文卡 -->
+        <div class="flex flex-col items-center pt-2">
+          <p class="text-xs text-inkLight/75 tracking-[0.22em] mb-4 font-sans">—— 竖版宣纸签文卡 · 可下载分享 ——</p>
+
+          <div id="fortune-card" class="fortune-card w-full max-w-sm rounded-xl p-7 sm:p-8 relative overflow-hidden">
+            <div class="flex items-center justify-between text-[11px] text-inkLight/75 tracking-widest border-b border-amberGold/25 pb-3 mb-6 font-sans">
+              <span>墨韵测字 · 河洛签</span>
+              <span id="card-date-shichen"></span>
+            </div>
+
+            <div class="flex items-center justify-between gap-4 min-h-[224px]">
+              <div class="flex flex-col items-center justify-center flex-1 border-r border-amberGold/20 pr-4">
+                <div class="w-24 h-24 rounded-lg border border-amberGold/35 bg-paper/70 flex items-center justify-center mb-3">
+                  <span id="card-char" class="text-5xl font-bold text-ink"></span>
+                </div>
+                <div id="card-hex-bars" class="w-16 h-12 mb-1.5"></div>
+                <span id="card-hex-name" class="text-sm font-semibold text-ink tracking-widest text-center"></span>
+                <span id="card-question" class="text-[11px] text-inkLight/75 mt-1 text-center line-clamp-2 font-sans"></span>
+              </div>
+
+              <div class="flex items-center justify-center gap-3 pl-2">
+                <div id="card-panci" class="writing-vertical text-3xl font-bold text-ink tracking-[0.28em] leading-none py-1"></div>
+                <div class="self-end mb-1 w-7 h-7 rounded-sm bg-cinnabar text-paper text-[10px] font-bold flex items-center justify-center leading-tight border border-cinnabarDark shadow-sm select-none">
+                  墨<br/>印
+                </div>
+              </div>
+            </div>
+
+            <div class="mt-6 pt-3.5 border-t border-amberGold/25 flex items-center justify-between text-xs text-inkLight gap-2 font-sans">
+              <span id="card-yi" class="truncate max-w-[48%]"></span>
+              <span class="text-amberGold/50">|</span>
+              <span id="card-ji" class="truncate max-w-[48%] text-right"></span>
+            </div>
+          </div>
+
+          <!-- 操作按钮 -->
+          <div class="mt-7 flex flex-wrap items-center justify-center gap-3 font-sans">
+            <button id="download-card-btn" type="button" class="px-5 py-2.5 rounded-xl bg-cinnabar text-paper text-sm tracking-widest hover:bg-cinnabarDark transition shadow-sm flex items-center gap-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+              保存签文图
+            </button>
+            <button id="copy-btn" type="button" class="px-5 py-2.5 rounded-xl bg-ink text-paper text-sm tracking-widest hover:bg-ink/90 transition shadow-sm flex items-center gap-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg>
+              复制判词
+            </button>
+            <button id="reset-btn" type="button" class="px-5 py-2.5 rounded-xl bg-paperDark/90 text-ink border border-amberGold/30 text-sm tracking-widest hover:bg-amberGold/15 transition">
+              再测一字
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="w-full py-6 text-center border-t border-amberGold/15">
+    <p class="text-xs text-inkLight/70 tracking-[0.2em] font-sans">河洛推演，仅供摸鱼消遣，命运仍握在自己手中</p>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. 先天八卦与六十四卦完整对照表
+    // =========================================================================
+    const BAGUA = {
+      1: { name: '乾', symbol: '☰', element: '金', nature: '天', lines: [1, 1, 1], angle: -90 },
+      2: { name: '兑', symbol: '☱', element: '金', nature: '泽', lines: [1, 1, 0], angle: -135 },
+      3: { name: '离', symbol: '☲', element: '火', nature: '火', lines: [1, 0, 1], angle: 180 },
+      4: { name: '震', symbol: '☳', element: '木', nature: '雷', lines: [1, 0, 0], angle: 135 },
+      5: { name: '巽', symbol: '☴', element: '木', nature: '风', lines: [0, 1, 1], angle: -45 },
+      6: { name: '坎', symbol: '☵', element: '水', nature: '水', lines: [0, 1, 0], angle: 0 },
+      7: { name: '艮', symbol: '☶', element: '土', nature: '山', lines: [0, 0, 1], angle: 45 },
+      8: { name: '坤', symbol: '☷', element: '土', nature: '地', lines: [0, 0, 0], angle: 90 },
+    };
+
+    const HEXAGRAM_64 = {
+      1: {
+        1: { name: '乾为天', brief: '刚健中正，自强不息' },
+        2: { name: '天泽履', brief: '脚踏实地，慎行致远' },
+        3: { name: '天火同人', brief: '志同道合，协力共济' },
+        4: { name: '天雷无妄', brief: '顺天应人，戒妄守诚' },
+        5: { name: '天风姤', brief: '不期而遇，防微杜渐' },
+        6: { name: '天水讼', brief: '慎防争执，以和为贵' },
+        7: { name: '天山遁', brief: '适时收敛，退守待机' },
+        8: { name: '天地否', brief: '暂遇阻隔，蓄势待通' },
+      },
+      2: {
+        1: { name: '泽天夬', brief: '果断决断，去旧布新' },
+        2: { name: '兑为泽', brief: '和悦沟通，广结善缘' },
+        3: { name: '泽火革', brief: '顺势变革，除旧更新' },
+        4: { name: '泽雷随', brief: '因势利导，灵活应变' },
+        5: { name: '泽风大过', brief: '重任在肩，稳中求破' },
+        6: { name: '泽水困', brief: '处困守正，静待转机' },
+        7: { name: '泽山咸', brief: '诚心相感，水到渠成' },
+        8: { name: '泽地萃', brief: '群贤毕至，聚势成事' },
+      },
+      3: {
+        1: { name: '火天大有', brief: '盛大丰盈，顺势而为' },
+        2: { name: '火泽睽', brief: '求同存异，化解分歧' },
+        3: { name: '离为火', brief: '光明磊落，依附正道' },
+        4: { name: '火雷噬嗑', brief: '破除障碍，明断是非' },
+        5: { name: '火风鼎', brief: '革故鼎新，稳重成器' },
+        6: { name: '火水未济', brief: '事未竟功，慎终如始' },
+        7: { name: '火山旅', brief: '行路稳健，随遇而安' },
+        8: { name: '火地晋', brief: '旭日东升，步步高升' },
+      },
+      4: {
+        1: { name: '雷天大壮', brief: '声势浩大，守正勿躁' },
+        2: { name: '雷泽归妹', brief: '顺理成章，戒急用忍' },
+        3: { name: '雷火丰', brief: '盛极宜守，居安思危' },
+        4: { name: '震为雷', brief: '惊而不乱，动中求稳' },
+        5: { name: '雷风恒', brief: '持之以恒，久久为功' },
+        6: { name: '雷水解', brief: '冰雪消融，难题得解' },
+        7: { name: '雷山小过', brief: '谨小慎微，不宜大动' },
+        8: { name: '雷地豫', brief: '顺势而动，居安思备' },
+      },
+      5: {
+        1: { name: '风天小畜', brief: '密云不雨，积蓄力量' },
+        2: { name: '风泽中孚', brief: '诚信立本，感通人心' },
+        3: { name: '风火家人', brief: '内稳外和，各安其位' },
+        4: { name: '风雷益', brief: '损上益下，顺风得利' },
+        5: { name: '巽为风', brief: '随风入微，柔韧渗透' },
+        6: { name: '风水涣', brief: '化解凝滞，顺流而散' },
+        7: { name: '风山渐', brief: '循序渐进，水滴石穿' },
+        8: { name: '风地观', brief: '静观其变，洞察全局' },
+      },
+      6: {
+        1: { name: '水天需', brief: '耐心等待，时机将至' },
+        2: { name: '水泽节', brief: '张弛有度，克制有节' },
+        3: { name: '水火既济', brief: '功成圆满，防微守成' },
+        4: { name: '水雷屯', brief: '万事起头，积跬致远' },
+        5: { name: '水风井', brief: '深耕不辍，源远流长' },
+        6: { name: '坎为水', brief: '行险守诚，沉着破局' },
+        7: { name: '水山蹇', brief: '前路暂阻，借力绕行' },
+        8: { name: '水地比', brief: '亲仁善邻，携手同行' },
+      },
+      7: {
+        1: { name: '山天大畜', brief: '厚积薄发，大器晚成' },
+        2: { name: '山泽损', brief: '先舍后得，做减法佳' },
+        3: { name: '山火贲', brief: '文质彬彬，重在实质' },
+        4: { name: '山雷颐', brief: '慎言节食，休养生息' },
+        5: { name: '山风蛊', brief: '整顿革新，拨乱反正' },
+        6: { name: '山水蒙', brief: '启蒙明理，虚心求教' },
+        7: { name: '艮为山', brief: '当止则止，稳如磐石' },
+        8: { name: '山地剥', brief: '顺势蛰伏，静待剥极' },
+      },
+      8: {
+        1: { name: '地天泰', brief: '天地交泰，万事亨通' },
+        2: { name: '地泽临', brief: '居高临下，顺势推进' },
+        3: { name: '地火明夷', brief: '韬光养晦，内明外柔' },
+        4: { name: '地雷复', brief: '一阳来复，生机重现' },
+        5: { name: '地风升', brief: '积小成大，稳步上升' },
+        6: { name: '地水师', brief: '统筹有方，师出有名' },
+        7: { name: '地山谦', brief: '谦谦君子，卑以自牧' },
+        8: { name: '坤为地', brief: '厚德载物，顺承成事' },
+      },
+    };
+
+    const SHICHEN_LIST = [
+      { num: 1, name: '子时' }, { num: 2, name: '丑时' }, { num: 3, name: '寅时' },
+      { num: 4, name: '卯时' }, { num: 5, name: '辰时' }, { num: 6, name: '巳时' },
+      { num: 7, name: '午时' }, { num: 8, name: '未时' }, { num: 9, name: '申时' },
+      { num: 10, name: '酉时' }, { num: 11, name: '戌时' }, { num: 12, name: '亥时' },
+    ];
+
+    const WUXING_SHENG = { '金': '水', '水': '木', '木': '火', '火': '土', '土': '金' };
+    const WUXING_KE = { '金': '木', '木': '土', '土': '水', '水': '火', '火': '金' };
+
+    const ELEMENT_STYLES = {
+      '金': { bg: 'bg-amber-50', border: 'border-amber-400', text: 'text-amber-800' },
+      '木': { bg: 'bg-emerald-50', border: 'border-emerald-500', text: 'text-emerald-800' },
+      '水': { bg: 'bg-sky-50', border: 'border-sky-500', text: 'text-sky-800' },
+      '火': { bg: 'bg-rose-50', border: 'border-rose-500', text: 'text-rose-800' },
+      '土': { bg: 'bg-stone-100', border: 'border-stone-400', text: 'text-stone-700' },
+    };
+
+    // =========================================================================
+    // 2. 常用汉字结构拆解与笔画词典（合体字 + 独体字）
+    // =========================================================================
+    const CHAR_SPLIT_DICT = {
+      '顺': { type: 'lr', parts: [{ text: '川', strokes: 3 }, { text: '页', strokes: 6 }], total: 9 },
+      '破': { type: 'lr', parts: [{ text: '石', strokes: 5 }, { text: '皮', strokes: 5 }], total: 10 },
+      '合': { type: 'tb', parts: [{ text: '亼', strokes: 3 }, { text: '口', strokes: 3 }], total: 6 },
+      '问': { type: 'enclose', parts: [{ text: '门', strokes: 3 }, { text: '口', strokes: 3 }], total: 6 },
+      '忙': { type: 'lr', parts: [{ text: '忄', strokes: 3 }, { text: '亡', strokes: 3 }], total: 6 },
+      '定': { type: 'tb', parts: [{ text: '宀', strokes: 3 }, { text: '𤴓', strokes: 5 }], total: 8 },
+      '财': { type: 'lr', parts: [{ text: '贝', strokes: 4 }, { text: '才', strokes: 3 }], total: 7 },
+      '稳': { type: 'lr', parts: [{ text: '禾', strokes: 5 }, { text: '急', strokes: 9 }], total: 14 },
+      '变': { type: 'tb', parts: [{ text: '亦', strokes: 6 }, { text: '又', strokes: 2 }], total: 8 },
+      '留': { type: 'tb', parts: [{ text: '卯', strokes: 5 }, { text: '田', strokes: 5 }], total: 10 },
+      '等': { type: 'tb', parts: [{ text: '竹', strokes: 6 }, { text: '寺', strokes: 6 }], total: 12 },
+      '累': { type: 'tb', parts: [{ text: '田', strokes: 5 }, { text: '糸', strokes: 6 }], total: 11 },
+      '钱': { type: 'lr', parts: [{ text: '钅', strokes: 5 }, { text: '戋', strokes: 5 }], total: 10 },
+      '走': { type: 'tb', parts: [{ text: '土', strokes: 3 }, { text: '龰', strokes: 4 }], total: 7 },
+      '安': { type: 'tb', parts: [{ text: '宀', strokes: 3 }, { text: '女', strokes: 3 }], total: 6 },
+      '明': { type: 'lr', parts: [{ text: '日', strokes: 4 }, { text: '月', strokes: 4 }], total: 8 },
+      '好': { type: 'lr', parts: [{ text: '女', strokes: 3 }, { text: '子', strokes: 3 }], total: 6 },
+      '福': { type: 'lr', parts: [{ text: '礻', strokes: 4 }, { text: '畐', strokes: 9 }], total: 13 },
+      '信': { type: 'lr', parts: [{ text: '亻', strokes: 2 }, { text: '言', strokes: 7 }], total: 9 },
+      '思': { type: 'tb', parts: [{ text: '田', strokes: 5 }, { text: '心', strokes: 4 }], total: 9 },
+      '休': { type: 'lr', parts: [{ text: '亻', strokes: 2 }, { text: '木', strokes: 4 }], total: 6 },
+      '吉': { type: 'tb', parts: [{ text: '士', strokes: 3 }, { text: '口', strokes: 3 }], total: 6 },
+      '和': { type: 'lr', parts: [{ text: '禾', strokes: 5 }, { text: '口', strokes: 3 }], total: 8 },
+      '运': { type: 'enclose', parts: [{ text: '辶', strokes: 3 }, { text: '云', strokes: 4 }], total: 7 },
+      '进': { type: 'enclose', parts: [{ text: '辶', strokes: 3 }, { text: '井', strokes: 4 }], total: 7 },
+      '退': { type: 'enclose', parts: [{ text: '辶', strokes: 3 }, { text: '艮', strokes: 6 }], total: 9 },
+      // 独体字
+      '水': { type: 'solitary', total: 4 },
+      '中': { type: 'solitary', total: 4 },
+      '火': { type: 'solitary', total: 4 },
+      '心': { type: 'solitary', total: 4 },
+      '木': { type: 'solitary', total: 4 },
+      '土': { type: 'solitary', total: 3 },
+      '金': { type: 'solitary', total: 8 },
+      '天': { type: 'solitary', total: 4 },
+      '人': { type: 'solitary', total: 2 },
+      '山': { type: 'solitary', total: 3 },
+      '风': { type: 'solitary', total: 4 },
+      '月': { type: 'solitary', total: 4 },
+      '日': { type: 'solitary', total: 4 },
+      '正': { type: 'solitary', total: 5 },
+      '大': { type: 'solitary', total: 3 },
+      '小': { type: 'solitary', total: 3 },
+      '成': { type: 'solitary', total: 6 },
+    };
+
+    function analyzeCharacterSplit(char, exactStrokeCount) {
+      if (CHAR_SPLIT_DICT[char]) {
+        return { ...CHAR_SPLIT_DICT[char], char };
+      }
+      const total = exactStrokeCount || ((char.charCodeAt(0) % 12) + 5);
+      if (total <= 5) {
+        return { char, type: 'solitary', total };
+      }
+      const firstHalf = Math.floor(total / 2);
+      const secondHalf = total - firstHalf;
+      return {
+        char,
+        type: 'lr',
+        parts: [
+          { text: '前部', strokes: firstHalf },
+          { text: '后部', strokes: secondHalf },
+        ],
+        total,
+        isHeuristic: true,
+      };
+    }
+
+    // =========================================================================
+    // 3. 应用状态与 DOM 引用
+    // =========================================================================
+    const state = {
+      char: '',
+      strokeCount: 0,
+      persona: '清雅宗师',
+      writer: null,
+      isComposing: false,
+      lastPaipan: null,
+      lastReading: null,
+      scrollOpen: true,
+      reasoningOpen: false,
+      stageTimers: [],
+    };
+
+    const questionInput = document.getElementById('question-input');
+    const charInput = document.getElementById('char-input');
+    const mizigePlaceholder = document.getElementById('mizige-placeholder');
+    const hanziTarget = document.getElementById('hanzi-target');
+    const hanziFallback = document.getElementById('hanzi-fallback');
+    const replayWriteBtn = document.getElementById('replay-write-btn');
+    const strokeBadge = document.getElementById('stroke-badge');
+    const sealBtnDesktop = document.getElementById('seal-btn-desktop');
+    const sealBtnMobile = document.getElementById('seal-btn-mobile');
+    const sealHintDesktop = document.getElementById('seal-hint-desktop');
+    const resultSection = document.getElementById('result-section');
+    const aiLoading = document.getElementById('ai-loading');
+    const aiResult = document.getElementById('ai-result');
+    const fallbackBanner = document.getElementById('fallback-banner');
+
+    // =========================================================================
+    // 4. 工具函数
+    // =========================================================================
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      toast.classList.remove('opacity-0', '-translate-y-2');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      setTimeout(() => {
+        toast.classList.add('opacity-0', '-translate-y-2');
+        toast.classList.remove('opacity-100', 'translate-y-0');
+      }, 2200);
+    }
+
+    function getCurrentShichen() {
+      const hour = new Date().getHours();
+      const idx = Math.floor(((hour + 1) % 24) / 2);
+      return SHICHEN_LIST[idx];
+    }
+
+    function isChineseChar(ch) {
+      return /^[\u4e00-\u9fa5]$/.test(ch);
+    }
+
+    function findTrigramByLines(lines) {
+      for (let i = 1; i <= 8; i++) {
+        const b = BAGUA[i].lines;
+        if (b[0] === lines[0] && b[1] === lines[1] && b[2] === lines[2]) return i;
+      }
+      return 1;
+    }
+
+    function evaluateTiYong(tiEl, yongEl, isChanged = false) {
+      const prefix = isChanged ? '变用' : '用卦';
+      if (tiEl === yongEl) {
+        return {
+          relation: '比和',
+          direction: 'both',
+          verdict: isChanged ? '终局比和 · 顺遂平稳' : '体用比和 · 顺遂平稳',
+          desc: `体${tiEl}与${prefix}${yongEl}同气相求，气场相合。`,
+          tone: 'good',
+        };
+      }
+      if (WUXING_SHENG[yongEl] === tiEl) {
+        return {
+          relation: '生',
+          direction: 'yongToTi',
+          verdict: isChanged ? '变生体 · 结局大吉' : '用生体 · 大吉进益',
+          desc: `${prefix}${yongEl}生体${tiEl}，外力相助，多有收获。`,
+          tone: 'great',
+        };
+      }
+      if (WUXING_SHENG[tiEl] === yongEl) {
+        return {
+          relation: '生',
+          direction: 'tiToYong',
+          verdict: isChanged ? '体生变 · 劳而有耗' : '体生用 · 耗泄需稳',
+          desc: `体${tiEl}生${prefix}${yongEl}，付出较多，宜量力守节。`,
+          tone: 'neutral',
+        };
+      }
+      if (WUXING_KE[tiEl] === yongEl) {
+        return {
+          relation: '克',
+          direction: 'tiToYong',
+          verdict: isChanged ? '体克变 · 终可掌控' : '体克用 · 掌控可成',
+          desc: `体${tiEl}克${prefix}${yongEl}，虽有波折，主动可驾驭。`,
+          tone: 'good',
+        };
+      }
+      return {
+        relation: '克',
+        direction: 'yongToTi',
+        verdict: isChanged ? '变克体 · 宜慎避锋' : '用克体 · 审慎避锋',
+        desc: `${prefix}${yongEl}克体${tiEl}，外境有压，宜静观待机。`,
+        tone: 'caution',
+      };
+    }
+
+    // =========================================================================
+    // 5. 毛笔笔顺动画 (HanziWriter)
+    // =========================================================================
+    async function renderCharacter(ch) {
+      if (!isChineseChar(ch)) return;
+
+      state.char = ch;
+      mizigePlaceholder.classList.add('hidden');
+      hanziTarget.innerHTML = '';
+      hanziFallback.classList.add('hidden');
+      replayWriteBtn.classList.remove('hidden');
+
+      sealBtnDesktop.disabled = false;
+      sealBtnMobile.disabled = false;
+      sealHintDesktop.textContent = '点击起卦';
+      sealHintDesktop.classList.remove('text-inkLight/60');
+      sealHintDesktop.classList.add('text-cinnabar');
+
+      const boxSize = window.innerWidth < 640 ? 156 : 184;
+
+      try {
+        const charData = await HanziWriter.loadCharacterData(ch);
+        state.strokeCount = CHAR_SPLIT_DICT[ch]?.total || charData.strokes.length;
+        strokeBadge.textContent = `${state.strokeCount} 画`;
+        strokeBadge.classList.remove('hidden');
+
+        state.writer = HanziWriter.create('hanzi-target', ch, {
+          width: boxSize,
+          height: boxSize,
+          padding: 12,
+          strokeColor: '#1E3A5F',
+          radicalColor: '#1E3A5F',
+          outlineColor: 'rgba(184, 134, 11, 0.18)',
+          strokeAnimationSpeed: 1.6,
+          delayBetweenStrokes: 100,
+          showOutline: true,
+        });
+        state.writer.animateCharacter();
+      } catch (err) {
+        state.writer = null;
+        state.strokeCount = CHAR_SPLIT_DICT[ch]?.total || ((ch.charCodeAt(0) % 12) + 4);
+        strokeBadge.textContent = `${state.strokeCount} 画`;
+        strokeBadge.classList.remove('hidden');
+        hanziFallback.textContent = ch;
+        hanziFallback.classList.remove('hidden');
+        replayWriteBtn.classList.add('hidden');
+      }
+    }
+
+    // =========================================================================
+    // 6. 梅花易数·字占 确定性排盘引擎
+    // =========================================================================
+    function computeFullMeihua(char, strokeCount) {
+      const shichen = getCurrentShichen();
+      const split = analyzeCharacterSplit(char, strokeCount);
+
+      let upperSource, lowerSource, upperNum, lowerNum, movingLine;
+      if (split.type === 'solitary') {
+        upperSource = split.total;
+        lowerSource = shichen.num;
+        upperNum = (upperSource % 8) || 8;
+        lowerNum = (lowerSource % 8) || 8;
+        movingLine = ((upperSource + lowerSource) % 6) || 6;
+      } else {
+        upperSource = split.parts[0].strokes;
+        lowerSource = split.parts[1].strokes;
+        upperNum = (upperSource % 8) || 8;
+        lowerNum = (lowerSource % 8) || 8;
+        movingLine = ((split.total + shichen.num) % 6) || 6;
+      }
+
+      const origLines = [...BAGUA[lowerNum].lines, ...BAGUA[upperNum].lines];
+
+      const mutualLowerLines = [origLines[1], origLines[2], origLines[3]];
+      const mutualUpperLines = [origLines[2], origLines[3], origLines[4]];
+      const mutualLines = [...mutualLowerLines, ...mutualUpperLines];
+      const mutualLowerNum = findTrigramByLines(mutualLowerLines);
+      const mutualUpperNum = findTrigramByLines(mutualUpperLines);
+
+      const changedLines = [...origLines];
+      changedLines[movingLine - 1] = changedLines[movingLine - 1] === 1 ? 0 : 1;
+      const changedLowerNum = findTrigramByLines(changedLines.slice(0, 3));
+      const changedUpperNum = findTrigramByLines(changedLines.slice(3, 6));
+
+      const movingInLower = movingLine <= 3;
+      const tiNum = movingInLower ? upperNum : lowerNum;
+      const yongNum = movingInLower ? lowerNum : upperNum;
+      const changedYongNum = movingInLower ? changedLowerNum : changedUpperNum;
+
+      const origTiYong = evaluateTiYong(BAGUA[tiNum].element, BAGUA[yongNum].element, false);
+      const changedTiYong = evaluateTiYong(BAGUA[tiNum].element, BAGUA[changedYongNum].element, true);
+
+      return {
+        char,
+        split,
+        shichen,
+        upperSource,
+        lowerSource,
+        upperNum,
+        lowerNum,
+        movingLine,
+        movingInLower,
+        origLines,
+        mutualLines,
+        changedLines,
+        origHex: HEXAGRAM_64[upperNum][lowerNum],
+        mutualHex: HEXAGRAM_64[mutualUpperNum][mutualLowerNum],
+        changedHex: HEXAGRAM_64[changedUpperNum][changedLowerNum],
+        origUpper: BAGUA[upperNum],
+        origLower: BAGUA[lowerNum],
+        mutualUpper: BAGUA[mutualUpperNum],
+        mutualLower: BAGUA[mutualLowerNum],
+        changedUpper: BAGUA[changedUpperNum],
+        changedLower: BAGUA[changedLowerNum],
+        tiTrigram: BAGUA[tiNum],
+        yongTrigram: BAGUA[yongNum],
+        changedYongTrigram: BAGUA[changedYongNum],
+        origTiYong,
+        changedTiYong,
+      };
+    }
+
+    // =========================================================================
+    // 7. 四幕推演可视化渲染
+    // =========================================================================
+    function renderStage1(p) {
+      const typeLabelMap = {
+        lr: '左右合体字',
+        tb: '上下合体字',
+        enclose: '包围合体字',
+        solitary: '独体成象字',
+      };
+      document.getElementById('s1-type-badge').textContent = typeLabelMap[p.split.type] || '汉字拆解';
+      document.getElementById('s1-shichen').textContent = `${p.shichen.name}（地支序数 ${p.shichen.num}）`;
+
+      const visual = document.getElementById('s1-split-visual');
+      if (p.split.type === 'solitary') {
+        visual.innerHTML = `
+          <div class="flex flex-col items-center anim-split-left">
+            <div class="w-16 h-16 rounded-xl bg-paperCard border border-amberGold/40 flex items-center justify-center text-3xl font-bold text-ink shadow-sm">${p.char}</div>
+            <span class="mt-2 text-xs text-ink font-semibold font-sans">总笔画 ${p.split.total} 画 → 上卦</span>
+            <span class="text-[11px] text-inkLight mt-0.5 font-sans">独体不拆，以${p.shichen.name}(${p.shichen.num})作下卦</span>
+          </div>
+        `;
+      } else {
+        const [p1, p2] = p.split.parts;
+        const label1 = p.split.type === 'tb' ? '上部' : (p.split.type === 'enclose' ? '外部' : '左部');
+        const label2 = p.split.type === 'tb' ? '下部' : (p.split.type === 'enclose' ? '内部' : '右部');
+        visual.innerHTML = `
+          <div class="flex flex-col items-center anim-split-left">
+            <div class="w-14 h-14 rounded-xl bg-paperCard border border-ink/25 flex items-center justify-center text-2xl font-bold text-ink shadow-sm">${p1.text}</div>
+            <span class="mt-1.5 text-xs font-semibold text-ink font-sans">${label1} ${p1.strokes} 画</span>
+            <span class="text-[10px] text-inkLight font-sans">取上卦</span>
+          </div>
+          <div class="flex flex-col items-center text-amberGold px-1 font-sans">
+            <span class="text-xs">＋</span>
+            <span class="text-[10px] text-inkLight mt-0.5">共${p.split.total}画</span>
+          </div>
+          <div class="flex flex-col items-center anim-split-right">
+            <div class="w-14 h-14 rounded-xl bg-paperCard border border-amberGold/45 flex items-center justify-center text-2xl font-bold text-ink shadow-sm">${p2.text}</div>
+            <span class="mt-1.5 text-xs font-semibold text-ink font-sans">${label2} ${p2.strokes} 画</span>
+            <span class="text-[10px] text-inkLight font-sans">取下卦</span>
+          </div>
+        `;
+      }
+    }
+
+    function renderStage2(p) {
+      const cx = 75, cy = 75, r = 54;
+      let nodesHtml = '';
+      for (let num = 1; num <= 8; num++) {
+        const b = BAGUA[num];
+        const rad = (b.angle * Math.PI) / 180;
+        const x = cx + r * Math.cos(rad);
+        const y = cy + r * Math.sin(rad);
+        const isUpper = num === p.upperNum;
+        const isLower = num === p.lowerNum;
+
+        let fill = '#FCFBF7';
+        let stroke = 'rgba(184, 134, 11, 0.35)';
+        let textFill = '#52677F';
+        let strokeWidth = 1;
+
+        if (isUpper && isLower) {
+          fill = '#1E3A5F';
+          stroke = '#B8860B';
+          textFill = '#F8F5EE';
+          strokeWidth = 2;
+        } else if (isUpper) {
+          fill = '#1E3A5F';
+          stroke = '#1E3A5F';
+          textFill = '#F8F5EE';
+          strokeWidth = 1.5;
+        } else if (isLower) {
+          fill = '#B8860B';
+          stroke = '#B8860B';
+          textFill = '#FCFBF7';
+          strokeWidth = 1.5;
+        }
+
+        nodesHtml += `
+          <g>
+            <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="15" fill="${fill}" stroke="${stroke}" stroke-width="${strokeWidth}" />
+            <text x="${x.toFixed(1)}" y="${(y - 2).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="700" fill="${textFill}">${b.name}${num}</text>
+            <text x="${x.toFixed(1)}" y="${(y + 9).toFixed(1)}" text-anchor="middle" font-size="8" fill="${textFill}" opacity="0.9">${b.symbol}</text>
+          </g>
+        `;
+      }
+
+      document.getElementById('s2-bagua-compass').innerHTML = `
+        <svg viewBox="0 0 150 150" class="w-full h-full">
+          <circle cx="75" cy="75" r="54" fill="none" stroke="rgba(184,134,11,0.28)" stroke-dasharray="3,3" />
+          <circle cx="75" cy="75" r="22" fill="#F8F5EE" stroke="rgba(30,58,95,0.18)" />
+          <text x="75" y="73" text-anchor="middle" font-size="9" font-weight="700" fill="#1E3A5F">先天</text>
+          <text x="75" y="84" text-anchor="middle" font-size="8" fill="#B8860B">八卦</text>
+          ${nodesHtml}
+        </svg>
+      `;
+
+      const upperRem = p.upperSource % 8;
+      const lowerRem = p.lowerSource % 8;
+      const totalForYao = p.split.total + p.shichen.num;
+      const yaoRem = totalForYao % 6;
+
+      document.getElementById('s2-formulas').innerHTML = `
+        <div class="flex items-center justify-between bg-paperCard rounded-lg px-3 py-2 border border-ink/15">
+          <span class="text-inkLight">上卦：${p.upperSource} ÷ 8 余 ${upperRem}${upperRem === 0 ? '→取8' : ''}</span>
+          <span class="font-bold text-ink">${p.origUpper.name}${p.origUpper.symbol}（${p.origUpper.element}）</span>
+        </div>
+        <div class="flex items-center justify-between bg-paperCard rounded-lg px-3 py-2 border border-amberGold/30">
+          <span class="text-inkLight">下卦：${p.lowerSource} ÷ 8 余 ${lowerRem}${lowerRem === 0 ? '→取8' : ''}</span>
+          <span class="font-bold text-amberGold">${p.origLower.name}${p.origLower.symbol}（${p.origLower.element}）</span>
+        </div>
+        <div class="flex items-center justify-between bg-cinnabar/[0.06] rounded-lg px-3 py-2 border border-cinnabar/25">
+          <span class="text-inkLight">动爻：(${p.split.total}+${p.shichen.num}) ÷ 6 余 ${yaoRem}${yaoRem === 0 ? '→取6' : ''}</span>
+          <span class="font-bold text-cinnabar">第 ${p.movingLine} 爻动</span>
+        </div>
+      `;
+    }
+
+    function buildHexSVG(lines, mode, movingLine, compact = false) {
+      let parts = `<svg viewBox="0 0 124 102" class="w-full h-full overflow-visible">`;
+      for (let i = 0; i < 6; i++) {
+        const y = 86 - i * 15;
+        const lineNum = i + 1;
+        const isMoving = lineNum === movingLine;
+        const isMutualSource = mode === 'orig' && lineNum >= 2 && lineNum <= 5 && !compact;
+
+        let color = '#1E3A5F';
+        if ((mode === 'orig' || mode === 'changed') && isMoving) color = '#B22222';
+        if (mode === 'mutual') color = '#B8860B';
+
+        const delay = compact ? '0' : (i * 0.06).toFixed(2);
+        const animClass = compact ? '' : `yao-line ${mode === 'changed' && isMoving ? 'yao-flip' : (isMutualSource ? 'mutual-glow' : '')}`;
+
+        parts += `<g class="${animClass}" style="${compact ? '' : `animation-delay: ${delay}s`}">`;
+        if (lines[i] === 1) {
+          parts += `<rect x="10" y="${y}" width="96" height="8" rx="2.5" fill="${color}" />`;
+        } else {
+          parts += `<rect x="10" y="${y}" width="42" height="8" rx="2.5" fill="${color}" />`;
+          parts += `<rect x="64" y="${y}" width="42" height="8" rx="2.5" fill="${color}" />`;
+        }
+
+        if (!compact && (mode === 'orig' || mode === 'changed') && isMoving) {
+          parts += `<circle cx="114" cy="${y + 4}" r="3" fill="#B22222" />`;
+        } else if (isMutualSource) {
+          parts += `<rect x="4" y="${y + 1}" width="2.5" height="6" rx="1" fill="#B8860B" opacity="0.7" />`;
+        }
+        parts += `</g>`;
+      }
+      parts += `</svg>`;
+      return parts;
+    }
+
+    function renderStage3(p) {
+      document.getElementById('s3-orig-svg').innerHTML = buildHexSVG(p.origLines, 'orig', p.movingLine);
+      document.getElementById('s3-orig-name').textContent = p.origHex.name;
+      document.getElementById('s3-orig-sub').textContent = `上${p.origUpper.name}${p.origUpper.symbol} · 下${p.origLower.name}${p.origLower.symbol}`;
+      document.getElementById('s3-orig-brief').textContent = p.origHex.brief;
+
+      document.getElementById('s3-mutual-svg').innerHTML = buildHexSVG(p.mutualLines, 'mutual', -1);
+      document.getElementById('s3-mutual-name').textContent = p.mutualHex.name;
+      document.getElementById('s3-mutual-sub').textContent = `上${p.mutualUpper.name}${p.mutualUpper.symbol} · 下${p.mutualLower.name}${p.mutualLower.symbol}`;
+      document.getElementById('s3-mutual-brief').textContent = p.mutualHex.brief;
+
+      document.getElementById('s3-changed-svg').innerHTML = buildHexSVG(p.changedLines, 'changed', p.movingLine);
+      document.getElementById('s3-changed-name').textContent = p.changedHex.name;
+      document.getElementById('s3-changed-sub').textContent = `上${p.changedUpper.name}${p.changedUpper.symbol} · 下${p.changedLower.name}${p.changedLower.symbol}`;
+      document.getElementById('s3-changed-brief').textContent = p.changedHex.brief;
+    }
+
+    function buildTiYongCardHTML(title, tiTrigram, yongTrigram, evalObj, yongLabel) {
+      const tiSt = ELEMENT_STYLES[tiTrigram.element];
+      const yongSt = ELEMENT_STYLES[yongTrigram.element];
+
+      const arrowSymbol = evalObj.direction === 'yongToTi' ? '⟵' : (evalObj.direction === 'tiToYong' ? '⟶' : '⟷');
+      const toneColor =
+        evalObj.tone === 'great' ? 'text-emerald-700 bg-emerald-50 border-emerald-200' :
+        evalObj.tone === 'good' ? 'text-ink bg-ink/5 border-ink/15' :
+        evalObj.tone === 'caution' ? 'text-cinnabar bg-cinnabar/5 border-cinnabar/25' :
+        'text-amber-800 bg-amber-50 border-amber-200';
+
+      return `
+        <div class="flex items-center justify-between mb-3 font-sans">
+          <span class="text-xs font-semibold text-inkLight tracking-wider">${title}</span>
+          <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${toneColor}">${evalObj.verdict}</span>
+        </div>
+        <div class="flex items-center justify-between gap-2 py-2">
+          <div class="flex-1 flex flex-col items-center p-2.5 rounded-xl border ${tiSt.bg} ${tiSt.border}">
+            <span class="text-[10px] text-inkLight font-sans">体卦（己身）</span>
+            <span class="text-base font-bold ${tiSt.text} mt-0.5">${tiTrigram.name}${tiTrigram.symbol} · ${tiTrigram.element}</span>
+          </div>
+          <div class="flex flex-col items-center px-1">
+            <span class="text-xs font-bold text-amberGold">${evalObj.relation}</span>
+            <span class="text-lg leading-none text-ink/70 font-sans">${arrowSymbol}</span>
+          </div>
+          <div class="flex-1 flex flex-col items-center p-2.5 rounded-xl border ${yongSt.bg} ${yongSt.border}">
+            <span class="text-[10px] text-inkLight font-sans">${yongLabel}</span>
+            <span class="text-base font-bold ${yongSt.text} mt-0.5">${yongTrigram.name}${yongTrigram.symbol} · ${yongTrigram.element}</span>
+          </div>
+        </div>
+        <p class="text-xs text-inkLight mt-2 leading-relaxed font-sans">${evalObj.desc}</p>
+      `;
+    }
+
+    function renderStage4(p) {
+      document.getElementById('s4-tiyong-rule').textContent = p.movingInLower
+        ? `第${p.movingLine}爻在下卦 → 上卦为体，下卦为用`
+        : `第${p.movingLine}爻在上卦 → 下卦为体，上卦为用`;
+
+      document.getElementById('s4-orig-diagram').innerHTML = buildTiYongCardHTML(
+        '本卦体用（当下气场）',
+        p.tiTrigram,
+        p.yongTrigram,
+        p.origTiYong,
+        '用卦（外事）'
+      );
+
+      document.getElementById('s4-changed-diagram').innerHTML = buildTiYongCardHTML(
+        '变卦体用（终局走势）',
+        p.tiTrigram,
+        p.changedYongTrigram,
+        p.changedTiYong,
+        '变用（结局）'
+      );
+    }
+
+    function playFourStageAnimation(p) {
+      state.stageTimers.forEach((t) => clearTimeout(t));
+      state.stageTimers = [];
+
+      const statusEl = document.getElementById('deduction-status');
+      const stages = [
+        document.getElementById('stage-1'),
+        document.getElementById('stage-2'),
+        document.getElementById('stage-3'),
+        document.getElementById('stage-4'),
+      ];
+      stages.forEach((el) => el.classList.remove('stage-active'));
+
+      if (!state.scrollOpen) toggleScrollAccordion(true);
+
+      const stepLabels = ['第一幕：剖字计数…', '第二幕：先天取卦…', '第三幕：三卦化生…', '第四幕：体用生克…'];
+      const delays = [80, 650, 1300, 1950];
+
+      delays.forEach((delay, idx) => {
+        const timer = setTimeout(() => {
+          statusEl.textContent = stepLabels[idx];
+          if (idx === 0) renderStage1(p);
+          if (idx === 1) renderStage2(p);
+          if (idx === 2) renderStage3(p);
+          if (idx === 3) renderStage4(p);
+          stages[idx].classList.add('stage-active');
+        }, delay);
+        state.stageTimers.push(timer);
+      });
+
+      const doneTimer = setTimeout(() => {
+        statusEl.textContent = '四幕推演完成';
+      }, 2450);
+      state.stageTimers.push(doneTimer);
+    }
+
+    function toggleScrollAccordion(forceOpen) {
+      state.scrollOpen = typeof forceOpen === 'boolean' ? forceOpen : !state.scrollOpen;
+      const body = document.getElementById('scroll-body');
+      const chevron = document.getElementById('scroll-chevron');
+      if (state.scrollOpen) {
+        body.classList.remove('hidden');
+        chevron.classList.remove('-rotate-90');
+      } else {
+        body.classList.add('hidden');
+        chevron.classList.add('-rotate-90');
+      }
+    }
+
+    // =========================================================================
+    // 8. DeepSeek 后端对接 (/api/interpret) + 本地预览优雅降级
+    // =========================================================================
+    function buildLocalFallbackReading(p, question, style) {
+      const qText = question ? `所问「${question}」` : '当下心境';
+      const splitNote = p.split.type === 'solitary'
+        ? `独体「${p.char}」字共${p.split.total}画，气韵凝练不散`
+        : `「${p.char}」字可剖作「${p.split.parts[0].text}」与「${p.split.parts[1].text}」（共${p.split.total}画），一动一静暗藏机锋`;
+
+      const styles = {
+        '清雅宗师': {
+          chaizi: `${splitNote}。字为心画，${qText}之中，外象虽有波澜，内里自有章法，细察其意方得真趣。`,
+          guali: `依河洛推演，本卦「${p.origHex.name}」（${p.origHex.brief}），经互卦「${p.mutualHex.name}」过渡，终成变卦「${p.changedHex.name}」。${p.origTiYong.verdict}，${p.changedTiYong.verdict}，顺势守正为上。`,
+          panci: '静水深流',
+          yiji: { yi: '凝神定志，循序推进关键要事', ji: '心浮气躁，未明局势便仓促拍板' },
+        },
+        '职场嘴替': {
+          chaizi: `${splitNote}。随手挑中这个字，潜意识已经替你划好重点了——针对${qText}，别光顾着埋头拉车，先抬头看看路。`,
+          guali: `从「${p.origHex.name}」经「${p.mutualHex.name}」走向「${p.changedHex.name}」，${p.origTiYong.verdict}。说白了：局面还在你手里，中间虽有小拉扯，按自己节奏稳稳交卷就行。`,
+          panci: '稳住能赢',
+          yiji: { yi: '抓大放小，把核心节点先对齐确认', ji: '过度内耗，替别人的焦虑买单' },
+        },
+        '极简白话': {
+          chaizi: `${splitNote}。结合${qText}来看，重点在于分清主次，先打通最卡壳的一环，其余自然顺畅。`,
+          guali: `本卦「${p.origHex.name}」，互卦「${p.mutualHex.name}」，变卦「${p.changedHex.name}」。${p.origTiYong.desc}${p.changedTiYong.desc}`,
+          panci: '笃行致远',
+          yiji: { yi: '列清清单，优先做确定性最高的事', ji: '同时开太多新战线，分散精力' },
+        },
+      };
+      return { ...(styles[style] || styles['清雅宗师']), isFallback: true };
+    }
+
+    function normalizeYiJi(yiji) {
+      if (!yiji) return { yi: '顺势而为，稳步推进', ji: '急于求成，自乱阵脚' };
+      if (typeof yiji === 'object' && (yiji.yi || yiji.ji)) {
+        return { yi: yiji.yi || '静观其变', ji: yiji.ji || '仓促拍板' };
+      }
+      // 兼容后端返回字符串，如 "宜：xxx；忌：xxx"
+      const str = String(yiji);
+      const yiMatch = str.match(/宜[：:]\s*([^；;。\n]+)/);
+      const jiMatch = str.match(/忌[：:]\s*([^；;。\n]+)/);
+      if (yiMatch || jiMatch) {
+        return {
+          yi: yiMatch ? yiMatch[1].trim() : str,
+          ji: jiMatch ? jiMatch[1].trim() : '心浮气躁，盲目冒进',
+        };
+      }
+      return { yi: str, ji: '急于求成，过度内耗' };
+    }
+
+    async function fetchDeepSeekReading(p, question, style) {
+      const structureDesc = p.split.type === 'solitary'
+        ? `独体字（共${p.split.total}画）`
+        : `${p.split.parts[0].text}(${p.split.parts[0].strokes}画) + ${p.split.parts[1].text}(${p.split.parts[1].strokes}画)`;
+
+      const payload = {
+        char: p.char,
+        question: question || '',
+        style,
+        divination: {
+          structure: structureDesc,
+          strokes: p.split.total,
+          shichen: `${p.shichen.name}(${p.shichen.num})`,
+          benGua: `${p.origHex.name}（上${p.origUpper.name}${p.origUpper.element} 下${p.origLower.name}${p.origLower.element}，${p.origHex.brief}）`,
+          huGua: `${p.mutualHex.name}（${p.mutualHex.brief}）`,
+          bianGua: `${p.changedHex.name}（上${p.changedUpper.name}${p.changedUpper.element} 下${p.changedLower.name}${p.changedLower.element}，${p.changedHex.brief}）`,
+          movingLine: `第${p.movingLine}爻`,
+          tiYongSummary: `体卦${p.tiTrigram.name}(${p.tiTrigram.element})，本卦${p.origTiYong.verdict}，变卦${p.changedTiYong.verdict}`,
+        },
+      };
+
+      try {
+        const res = await fetch('/api/interpret', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+
+        const data = await res.json();
+        if (!data || !data.chaizi || !data.guali || !data.panci) {
+          throw new Error('Invalid JSON structure from /api/interpret');
+        }
+
+        return {
+          chaizi: data.chaizi,
+          guali: data.guali,
+          panci: data.panci,
+          yiji: data.yiji || { yi: data.yi, ji: data.ji },
+          reasoning: data.reasoning || '',
+          isFallback: false,
+        };
+      } catch (err) {
+        // 本地打开或未部署 Cloudflare Pages Function 时，优雅降级
+        return buildLocalFallbackReading(p, question, style);
+      }
+    }
+
+    // =========================================================================
+    // 9. 起卦总控流程
+    // =========================================================================
+    async function triggerDivination(btnEl) {
+      if (!state.char) return;
+
+      btnEl.classList.remove('animate-stamp');
+      void btnEl.offsetWidth;
+      btnEl.classList.add('animate-stamp');
+
+      const question = questionInput.value.trim();
+      const paipan = computeFullMeihua(state.char, state.strokeCount);
+      state.lastPaipan = paipan;
+
+      resultSection.classList.remove('hidden');
+      aiLoading.classList.remove('hidden');
+      aiResult.classList.add('hidden');
+      fallbackBanner.classList.add('hidden');
+
+      // 播放四幕推演动画
+      playFourStageAnimation(paipan);
+
+      setTimeout(() => {
+        resultSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 120);
+
+      // 并行请求 /api/interpret，并保证动画至少完整播完
+      const [reading] = await Promise.all([
+        fetchDeepSeekReading(paipan, question, state.persona),
+        new Promise((r) => setTimeout(r, 2350)),
+      ]);
+      state.lastReading = reading;
+
+      // 是否显示本地降级提示
+      if (reading.isFallback) {
+        fallbackBanner.classList.remove('hidden');
+      } else {
+        fallbackBanner.classList.add('hidden');
+      }
+
+      // 是否显示 DeepSeek-R1 思维链折叠区
+      const reasoningWrapper = document.getElementById('reasoning-wrapper');
+      const reasoningContent = document.getElementById('reasoning-content');
+      const reasoningChevron = document.getElementById('reasoning-chevron');
+      if (reading.reasoning && reading.reasoning.trim()) {
+        reasoningContent.textContent = reading.reasoning.trim();
+        reasoningContent.classList.add('hidden');
+        reasoningChevron.classList.add('-rotate-90');
+        state.reasoningOpen = false;
+        reasoningWrapper.classList.remove('hidden');
+      } else {
+        reasoningWrapper.classList.add('hidden');
+      }
+
+      // 填充案头判词
+      const panci4 = String(reading.panci || '静水深流').replace(/[「」『』""]/g, '').slice(0, 4);
+      const { yi, ji } = normalizeYiJi(reading.yiji);
+
+      document.getElementById('result-persona-tag').textContent = state.persona;
+      document.getElementById('res-chaizi').textContent = reading.chaizi;
+      document.getElementById('res-guali').textContent = reading.guali;
+      document.getElementById('res-panci').textContent = panci4;
+      document.getElementById('res-yi').textContent = yi;
+      document.getElementById('res-ji').textContent = ji;
+
+      // 填充竖版宣纸签文卡
+      const now = new Date();
+      document.getElementById('card-date-shichen').textContent = `${now.getMonth() + 1}月${now.getDate()}日 · ${paipan.shichen.name}`;
+      document.getElementById('card-char').textContent = paipan.char;
+      document.getElementById('card-hex-bars').innerHTML = buildHexSVG(paipan.origLines, 'orig', paipan.movingLine, true);
+      document.getElementById('card-hex-name').textContent = `${paipan.origHex.name} · 变${paipan.changedHex.name}`;
+      document.getElementById('card-question').textContent = question ? `问：${question}` : '案头随测';
+      document.getElementById('card-panci').textContent = panci4;
+      document.getElementById('card-yi').textContent = `宜：${yi}`;
+      document.getElementById('card-ji').textContent = `忌：${ji}`;
+
+      aiLoading.classList.add('hidden');
+      aiResult.classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // 10. 事件绑定
+    // =========================================================================
+    document.querySelectorAll('.persona-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.persona = btn.dataset.persona;
+        document.querySelectorAll('.persona-btn').forEach((b) => {
+          b.classList.remove('bg-ink', 'text-paper', 'font-semibold', 'shadow-sm');
+          b.classList.add('text-inkLight', 'hover:text-ink');
+        });
+        btn.classList.add('bg-ink', 'text-paper', 'font-semibold', 'shadow-sm');
+        btn.classList.remove('text-inkLight', 'hover:text-ink');
+      });
+    });
+
+    function handleCharValue(val) {
+      const matches = val.match(/[\u4e00-\u9fa5]/g);
+      if (matches && matches.length > 0) {
+        const chosen = matches[matches.length - 1];
+        charInput.value = chosen;
+        if (chosen !== state.char) renderCharacter(chosen);
+      }
+    }
+
+    charInput.addEventListener('compositionstart', () => { state.isComposing = true; });
+    charInput.addEventListener('compositionend', (e) => {
+      state.isComposing = false;
+      handleCharValue(e.target.value);
+    });
+    charInput.addEventListener('input', (e) => {
+      if (!state.isComposing) handleCharValue(e.target.value);
+    });
+
+    document.querySelectorAll('.chip-btn').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        const ch = chip.textContent.trim();
+        charInput.value = ch;
+        renderCharacter(ch);
+      });
+    });
+
+    replayWriteBtn.addEventListener('click', () => {
+      if (state.writer) state.writer.animateCharacter();
+    });
+
+    sealBtnDesktop.addEventListener('click', () => triggerDivination(sealBtnDesktop));
+    sealBtnMobile.addEventListener('click', () => triggerDivination(sealBtnMobile));
+
+    document.getElementById('toggle-scroll-btn').addEventListener('click', () => toggleScrollAccordion());
+    document.getElementById('replay-deduction-btn').addEventListener('click', () => {
+      if (state.lastPaipan) playFourStageAnimation(state.lastPaipan);
+    });
+
+    // DeepSeek-R1 思维链展开/折叠
+    document.getElementById('toggle-reasoning-btn').addEventListener('click', () => {
+      state.reasoningOpen = !state.reasoningOpen;
+      const content = document.getElementById('reasoning-content');
+      const chevron = document.getElementById('reasoning-chevron');
+      if (state.reasoningOpen) {
+        content.classList.remove('hidden');
+        chevron.classList.remove('-rotate-90');
+      } else {
+        content.classList.add('hidden');
+        chevron.classList.add('-rotate-90');
+      }
+    });
+
+    // 下载竖版宣纸签文卡 PNG
+    document.getElementById('download-card-btn').addEventListener('click', async () => {
+      const cardEl = document.getElementById('fortune-card');
+      if (typeof html2canvas === 'undefined') {
+        showToast('请直接截图保存签文卡片');
+        return;
+      }
+      try {
+        showToast('正在生成签文图片…');
+        const canvas = await html2canvas(cardEl, {
+          scale: 2,
+          backgroundColor: '#FCFBF7',
+          useCORS: true,
+        });
+        const link = document.createElement('a');
+        link.download = `墨韵测字-${state.char || '签文'}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+        showToast('签文图已保存');
+      } catch (err) {
+        showToast('生成失败，请直接截图保存');
+      }
+    });
+
+    // 复制判词
+    document.getElementById('copy-btn').addEventListener('click', () => {
+      if (!state.lastPaipan || !state.lastReading) return;
+      const p = state.lastPaipan;
+      const r = state.lastReading;
+      const { yi, ji } = normalizeYiJi(r.yiji);
+      const q = questionInput.value.trim();
+      const text = [
+        `【墨韵测字 · ${p.char}】`,
+        q ? `所问：${q}` : '',
+        `卦象：${p.origHex.name} ➔ 互${p.mutualHex.name} ➔ 变${p.changedHex.name}`,
+        `体用：${p.origTiYong.verdict} / ${p.changedTiYong.verdict}`,
+        `判词：「${r.panci}」`,
+        `拆字：${r.chaizi}`,
+        `卦理：${r.guali}`,
+        `宜：${yi} | 忌：${ji}`,
+      ].filter(Boolean).join('\n');
+
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('判词已复制，可粘贴分享');
+      } catch (e) {
+        showToast('复制失败，请手动选中复制');
+      }
+      document.body.removeChild(ta);
+    });
+
+    // 再测一字
+    document.getElementById('reset-btn').addEventListener('click', () => {
+      state.char = '';
+      state.strokeCount = 0;
+      state.writer = null;
+      charInput.value = '';
+      questionInput.value = '';
+      hanziTarget.innerHTML = '';
+      hanziFallback.classList.add('hidden');
+      mizigePlaceholder.classList.remove('hidden');
+      replayWriteBtn.classList.add('hidden');
+      strokeBadge.classList.add('hidden');
+      sealBtnDesktop.disabled = true;
+      sealBtnMobile.disabled = true;
+      sealHintDesktop.textContent = '待落笔';
+      sealHintDesktop.classList.add('text-inkLight/60');
+      sealHintDesktop.classList.remove('text-cinnabar');
+      resultSection.classList.add('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  </script>
+</body>
+</html>
