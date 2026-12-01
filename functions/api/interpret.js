@@ -12,7 +12,6 @@ export async function onRequestOptions() {
 export async function onRequestPost(context) {
   const { request, env } = context;
 
-  // 1. 校验环境变量
   const apiKey = env.DEEPSEEK_API_KEY;
   if (!apiKey) {
     return jsonResponse(
@@ -21,8 +20,6 @@ export async function onRequestPost(context) {
     );
   }
 
-  // 可在 Cloudflare 环境变量中配置 DEEPSEEK_MODEL 切换模型
-  // 默认使用推理模型 deepseek-reasoner (R1)；若追求极速响应可改为 deepseek-chat (V3)
   const model = env.DEEPSEEK_MODEL || "deepseek-reasoner";
 
   try {
@@ -37,7 +34,6 @@ export async function onRequestPost(context) {
       return jsonResponse({ error: "缺少所测汉字" }, 400);
     }
 
-    // 2. 根据所选风格设定人设
     const stylePrompts = {
       清雅宗师:
         "语气如儒雅通透的传统易学先生，引经据典但点到为止，温润克制，有书卷气与留白感，绝不装神弄鬼。",
@@ -48,7 +44,6 @@ export async function onRequestPost(context) {
     };
     const persona = stylePrompts[style] || stylePrompts["清雅宗师"];
 
-    // 3. 构造提示词（前端已精准排盘，模型专注拆字与易理结合）
     const systemPrompt = `你是一位精通《梅花易数》字占与传统测字术的解卦师。
 当前风格要求：${persona}
 
@@ -57,10 +52,13 @@ export async function onRequestPost(context) {
 2. 语气积极、通透、克制，避免输出引发焦虑的绝对化负面断语；遇克泄之象时重在给出化解与应对思路。
 3. 必须仅输出合法的 JSON 对象，不要包含任何 Markdown 代码块标记或额外说明文字，字段严格如下：
 {
-  "fourChar": "四字判词（精炼有古意，用于印在签文卡上）",
-  "charAnalysis": "拆字观象（80-120字，结合离合、偏旁、象形或谐音拆解该字暗藏的当下心境与信号）",
-  "hexAnalysis": "卦理印证（100-140字，串联本卦现状、互卦过程、变卦趋势及体用五行生克）",
-  "advice": "当下宜忌与建议（50-80字，给出轻松可落地的行动提示，如宜静听、忌急拍板）"
+  "panci": "四字判词（精炼有古意，用于印在签文卡上）",
+  "chaizi": "拆字观象（80-120字，结合离合、偏旁、象形或谐音拆解该字暗藏的当下心境与信号）",
+  "guali": "卦理印证（100-140字，串联本卦现状、互卦过程、变卦趋势及体用五行生克）",
+  "yiji": {
+    "yi": "宜做什么（15-25字，轻松可落地的行动建议）",
+    "ji": "忌做什么（15-25字，需要避开的坑或情绪）"
+  }
 }`;
 
     const userPrompt = `请为以下测字排盘结果解卦：
@@ -69,7 +67,6 @@ export async function onRequestPost(context) {
 - 完整排盘数据：
 ${JSON.stringify(body, null, 2)}`;
 
-    // 4. 调用 DeepSeek API
     const deepseekRes = await fetch("https://api.deepseek.com/chat/completions", {
       method: "POST",
       headers: {
@@ -82,7 +79,6 @@ ${JSON.stringify(body, null, 2)}`;
           { role: "system", content: systemPrompt },
           { role: "user", content: userPrompt },
         ],
-        // deepseek-reasoner 不支持部分采样参数，仅在 chat 模型下传递 temperature
         ...(model === "deepseek-chat" ? { temperature: 0.7 } : {}),
       }),
     });
@@ -100,28 +96,32 @@ ${JSON.stringify(body, null, 2)}`;
     const reasoning = message.reasoning_content || "";
     const rawContent = message.content || "";
 
-    // 5. 清洗并解析 JSON（防止模型外层包裹 ```json ）
-    const cleaned = rawContent
-      .replace(/^```json\s*/i, "")
-      .replace(/^```\s*/i, "")
-      .replace(/\s*```$/i, "")
-      .trim();
-
+    // 精准提取大括号内的 JSON，防止模型在前后夹带多余文字
     let parsed;
     try {
-      parsed = JSON.parse(cleaned);
+      const jsonMatch = rawContent.match(/\{[\s\S]*\}/);
+      const targetStr = jsonMatch ? jsonMatch[0] : rawContent;
+      parsed = JSON.parse(targetStr);
     } catch {
-      // 解析兜底，确保前端永不白屏
       parsed = {
-        fourChar: "静观其变",
-        charAnalysis: rawContent.slice(0, 150) || "字象沉稳，内藏机锋。",
-        hexAnalysis: rawContent.slice(150) || "卦气流转有序，宜顺势而为。",
-        advice: "稳住节奏，先理清手头关键一事再作决断。",
+        panci: "静观其变",
+        chaizi: rawContent.slice(0, 150) || "字象沉稳，内藏机锋。",
+        guali: rawContent.slice(150) || "卦气流转有序，宜顺势而为。",
+        yiji: {
+          yi: "稳住节奏，先理清手头关键一事",
+          ji: "心浮气躁，急于仓促拍板",
+        },
       };
     }
 
     return jsonResponse({
-      ...parsed,
+      panci: parsed.panci || "静观其变",
+      chaizi: parsed.chaizi || "字象沉稳，内藏机锋。",
+      guali: parsed.guali || "卦气流转有序，宜顺势而为。",
+      yiji: parsed.yiji || {
+        yi: "稳住节奏，顺势而为",
+        ji: "急于求成，自乱阵脚",
+      },
       reasoning,
       model,
     });
